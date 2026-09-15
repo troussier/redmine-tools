@@ -30,12 +30,18 @@
 
   const show = text => {
     document.getElementById("jl-sch")?.remove();
+    const box = document.createElement("div");
+    box.id = "jl-sch";
+    box.style.cssText = "position:fixed;z-index:2147483000;top:8%;left:50%;transform:translateX(-50%);width:420px;background:#fff;border:1px solid #888;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.3)";
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid #ddd;font:13px/1.5 sans-serif">スケジュール<button style="font:13px sans-serif;border:1px solid #bbb;background:#fff;border-radius:4px;padding:3px 10px;cursor:pointer">閉じる</button></div>';
     const t = document.createElement("textarea");
-    t.id = "jl-sch";
     t.value = text;
-    t.style.cssText = "position:fixed;z-index:2147483000;top:8%;left:50%;transform:translateX(-50%);width:400px;height:60vh;padding:12px;font:13px/1.8 monospace;border:1px solid #888;background:#fff;box-shadow:0 8px 40px rgba(0,0,0,.3)";
-    t.onkeydown = e => { if (e.key === "Escape") t.remove(); };
-    document.body.appendChild(t);
+    t.style.cssText = "display:block;width:100%;height:55vh;padding:12px;border:0;font:13px/1.8 monospace;resize:vertical;background:#fff";
+    box.appendChild(t);
+    const close = () => box.remove();
+    box.querySelector("button").onclick = close;
+    box.onkeydown = e => { if (e.key === "Escape") close(); };
+    document.body.appendChild(box);
     t.select();
   };
 
@@ -55,20 +61,7 @@
         due: i.due_date
       })).sort((a, b) => (a.start || "").localeCompare(b.start || "") || a.id - b.id);
 
-      // 階層の深さを出す（0=いちばん上の親、1=本文、2=内訳）
-      const byId = {};
-      list.forEach(i => byId[i.id] = i);
-      const depth = i => { let d = 0, p = i.parent; while (p && byId[p]) { d++; p = byId[p].parent; } return d; };
-      const main = list.filter(i => depth(i) === 1);
-      const rows = main.length ? main : list;
-
-      let out = rows.map(i => `${range(i.start, i.due)}: ${i.name}`).join("\n");
-
-      rows.forEach(p => {
-        const kids = list.filter(i => i.parent === p.id);
-        if (!kids.length) return;
-        out += `\n\n[${p.name}内訳]\n` + kids.map(i => `${range(i.start, i.due)}: ${i.name}`).join("\n");
-      });
+      const out = list.map(i => `${range(i.start, i.due)}: ${i.name}`).join("\n");
 
       show(out);
     })
