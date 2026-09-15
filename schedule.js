@@ -39,7 +39,12 @@
     t.select();
   };
 
-  fetch(`/issues.json?project_id=${proj[1]}&status_id=*&limit=100`, { credentials: "same-origin" })
+  const key = window.JL_KEY;
+  if (!key) return alert("APIキーが設定されていません");
+
+  fetch(`/issues.json?project_id=${proj[1]}&status_id=*&limit=100`, {
+    headers: { "X-Redmine-API-Key": key }
+  })
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(d => {
       const list = d.issues.map(i => ({
