@@ -48,12 +48,20 @@
   const key = window.JL_KEY;
   if (!key) return alert("APIキーが設定されていません");
 
-  fetch(`/issues.json?project_id=${proj[1]}&status_id=*&limit=100`, {
-    headers: { "X-Redmine-API-Key": key }
-  })
-    .then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(d => {
-      const list = d.issues.map(i => ({
+  // 1回100件までなので total_count に達するまで offset をずらして取得
+  const fetchAll = (offset = 0, acc = []) =>
+    fetch(`/issues.json?project_id=${proj[1]}&status_id=*&limit=100&offset=${offset}`, {
+      headers: { "X-Redmine-API-Key": key }
+    })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        const all = acc.concat(d.issues);
+        return d.issues.length && all.length < d.total_count ? fetchAll(all.length, all) : all;
+      });
+
+  fetchAll()
+    .then(issues => {
+      const list = issues.map(i => ({
         id: i.id,
         parent: i.parent ? i.parent.id : null,
         name: label(i.subject),
@@ -61,7 +69,21 @@
         due: i.due_date
       })).sort((a, b) => (a.start || "").localeCompare(b.start || "") || a.id - b.id);
 
-      const out = list.map(i => `${range(i.start, i.due)}: ${i.name}`).join("\n");
+      // 親子孫を階層化（親が取得範囲外ならルート扱い）
+      const ids = new Set(list.map(i => i.id));
+      const kids = {};
+      list.forEach(i => {
+        const p = ids.has(i.parent) ? i.parent : 0;
+        (kids[p] = kids[p] || []).push(i);
+      });
+
+      const lines = [];
+      const walk = (p, depth) => (kids[p] || []).forEach(i => {
+        lines.push(`${"　".repeat(depth)}${range(i.start, i.due)}: ${i.name}`);
+        walk(i.id, depth + 1);
+      });
+      walk(0, 0);
+      const out = lines.join("\n");
 
       show(out);
     })
