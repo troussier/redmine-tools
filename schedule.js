@@ -19,13 +19,15 @@
     return NAME[en.toLowerCase()] || ja;
   };
 
-  // 9/29-10/6 / 10/8-9 / 10/7
+  // 9/29(月)-10/6(月) / 10/8(水)-9(木) / 10/7(火)
+  const WD = "日月火水木金土";
+  const wd = ([y, m, d]) => `(${WD[new Date(y, m - 1, d).getDay()]})`;
   const range = (a, b) => {
     if (!a && !b) return "未定";
     const [s, e] = [a || b, b || a].map(d => d.split("-").map(Number));
-    if (s[1] === e[1] && s[2] === e[2]) return `${s[1]}/${s[2]}`;
-    if (s[1] === e[1]) return `${s[1]}/${s[2]}-${e[2]}`;
-    return `${s[1]}/${s[2]}-${e[1]}/${e[2]}`;
+    if (s[1] === e[1] && s[2] === e[2]) return `${s[1]}/${s[2]}${wd(s)}`;
+    if (s[1] === e[1]) return `${s[1]}/${s[2]}${wd(s)}-${e[2]}${wd(e)}`;
+    return `${s[1]}/${s[2]}${wd(s)}-${e[1]}/${e[2]}${wd(e)}`;
   };
 
   const show = text => {
