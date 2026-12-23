@@ -32,7 +32,8 @@
 
   // render(hideClosed) が本文を返す。チェックボックスで切り替えて再描画
   const show = render => {
-    document.getElementById("jl-sch")?.remove();
+    const old = document.getElementById("jl-sch");
+    old && (old._close ? old._close() : old.remove());
     const box = document.createElement("div");
     box.id = "jl-sch";
     box.style.cssText = "position:fixed;z-index:2147483000;top:8%;left:50%;transform:translateX(-50%);width:420px;background:#fff;border:1px solid #888;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.3)";
@@ -44,9 +45,18 @@
     cb.checked = !!window.JL_HIDE_CLOSED;
     const update = () => { t.value = render(cb.checked); t.select(); };
     cb.onchange = update;
-    const close = () => box.remove();
+    // 閉じるボタン・パネル外クリック・Esc（フォーカス位置に関係なく）で閉じる
+    const onDown = e => { if (!box.contains(e.target)) close(); };
+    const onKey = e => { if (e.key === "Escape") close(); };
+    const close = () => {
+      box.remove();
+      document.removeEventListener("mousedown", onDown, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+    box._close = close;
     box.querySelector("button").onclick = close;
-    box.onkeydown = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", onDown, true);
+    document.addEventListener("keydown", onKey, true);
     document.body.appendChild(box);
     update();
   };
